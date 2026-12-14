@@ -278,6 +278,9 @@
                     <button class="serie-btn" id="btn-serie-c" onclick="changerSerie('C')">Série C</button>
                 </div>
 
+                <p style="margin-bottom: 12px; color: var(--text-muted); font-size: 0.8rem;">
+                    Les coefficients sont indicatifs et peuvent varier selon le pays.
+                </p>
                 <div id="liste-matieres"></div>
 
                 <button class="btn-action" onclick="calculerBac()">Calculer ma moyenne au Bac</button>
@@ -323,5 +326,173 @@
                 <button class="quiz-option" onclick="verifierReponse(this, false)">A. pH = 0</button>
                 <button class="quiz-option" onclick="verifierReponse(this, true)">B. pH = 7</button>
                 <button class="quiz-option" onclick="verifierReponse(this, false)">C. pH = 14</button>
-                <div id="quiz-feedback" style="margin-top: 12px; font-weight: bold;"></div>
+                <div id="quiz-feedback" style="margin-top: 12px; font-weight: bold;" aria-live="polite"></div>
+                <button class="btn-action" id="quiz-retry" type="button" onclick="reinitialiserQuiz()" hidden>Réessayer</button>
+            </div>
+        </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Navigation principale">
+        <button class="nav-item active" type="button" data-tab="bac" onclick="ouvrirOnglet('bac', this)" aria-current="page">
+            <span class="icon" aria-hidden="true">📊</span>
+            <span>Bac</span>
+        </button>
+        <button class="nav-item" type="button" data-tab="formules" onclick="ouvrirOnglet('formules', this)">
+            <span class="icon" aria-hidden="true">📐</span>
+            <span>Formules</span>
+        </button>
+        <button class="nav-item" type="button" data-tab="quiz" onclick="ouvrirOnglet('quiz', this)">
+            <span class="icon" aria-hidden="true">⚡</span>
+            <span>Quiz</span>
+        </button>
+    </nav>
+
+    <script>
+        const matieresParSerie = {
+            D: [
+                { nom: "Mathématiques", coefficient: 4 },
+                { nom: "Physique-Chimie", coefficient: 4 },
+                { nom: "SVT", coefficient: 4 },
+                { nom: "Français", coefficient: 2 },
+                { nom: "Anglais", coefficient: 2 },
+                { nom: "Philosophie", coefficient: 2 },
+                { nom: "Histoire-Géographie", coefficient: 2 },
+                { nom: "Éducation physique", coefficient: 1 }
+            ],
+            C: [
+                { nom: "Mathématiques", coefficient: 6 },
+                { nom: "Physique-Chimie", coefficient: 5 },
+                { nom: "SVT", coefficient: 2 },
+                { nom: "Français", coefficient: 2 },
+                { nom: "Anglais", coefficient: 2 },
+                { nom: "Philosophie", coefficient: 2 },
+                { nom: "Histoire-Géographie", coefficient: 2 },
+                { nom: "Éducation physique", coefficient: 1 }
+            ]
+        };
+        let serieActuelle = "D";
+
+        function ouvrirOnglet(nom, bouton) {
+            document.querySelectorAll(".tab-content").forEach((section) => {
+                section.classList.toggle("active", section.id === `tab-${nom}`);
+            });
+            document.querySelectorAll(".nav-item").forEach((item) => {
+                item.classList.toggle("active", item === bouton);
+                if (item === bouton) {
+                    item.setAttribute("aria-current", "page");
+                } else {
+                    item.removeAttribute("aria-current");
+                }
+            });
+        }
+
+        function afficherMatieres() {
+            const liste = document.getElementById("liste-matieres");
+            liste.innerHTML = matieresParSerie[serieActuelle].map((matiere, index) => `
+                <label class="matiere-row" for="note-${index}">
+                    <span class="matiere-info">
+                        <span>${matiere.nom}</span>
+                        <small>Coefficient ${matiere.coefficient}</small>
+                    </span>
+                    <input class="note-input" id="note-${index}" type="number" min="0" max="20" step="0.25"
+                        inputmode="decimal" placeholder="/ 20" aria-label="Note en ${matiere.nom}">
+                </label>
+            `).join("");
+            liste.querySelectorAll(".note-input").forEach((input) => {
+                input.addEventListener("input", masquerResultat);
+            });
+            masquerResultat();
+        }
+
+        function changerSerie(serie) {
+            if (!Object.hasOwn(matieresParSerie, serie)) return;
+            serieActuelle = serie;
+            document.getElementById("btn-serie-d").classList.toggle("active", serie === "D");
+            document.getElementById("btn-serie-c").classList.toggle("active", serie === "C");
+            afficherMatieres();
+        }
+
+        function masquerResultat() {
+            document.getElementById("resultat-bac").style.display = "none";
+        }
+
+        function calculerBac() {
+            const matieres = matieresParSerie[serieActuelle];
+            const notes = Array.from(document.querySelectorAll(".note-input"));
+            const noteInvalide = notes.find((input) => {
+                input.setCustomValidity("");
+                const note = input.valueAsNumber;
+                const invalide = input.value === "" || !Number.isFinite(note) || note < 0 || note > 20;
+                if (invalide) input.setCustomValidity("Saisissez une note entre 0 et 20.");
+                return invalide;
+            });
+            if (noteInvalide) {
+                noteInvalide.reportValidity();
+                return;
+            }
+
+            const totalCoefficients = matieres.reduce((total, matiere) => total + matiere.coefficient, 0);
+            const totalPondere = matieres.reduce((total, matiere, index) => {
+                return total + notes[index].valueAsNumber * matiere.coefficient;
+            }, 0);
+            const moyenne = totalPondere / totalCoefficients;
+            document.getElementById("moyenne-finale").textContent =
+                `${moyenne.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} / 20`;
+
+            let mention = "Ajourné";
+            if (moyenne >= 16) mention = "Très bien";
+            else if (moyenne >= 14) mention = "Bien";
+            else if (moyenne >= 12) mention = "Assez bien";
+            else if (moyenne >= 10) mention = "Admis";
+            document.getElementById("mention-finale").textContent = mention;
+            document.getElementById("resultat-bac").style.display = "block";
+        }
+
+        function filtrerFormules() {
+            const recherche = document.getElementById("search-formule").value
+                .trim().toLocaleLowerCase("fr")
+                .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+            document.querySelectorAll(".formula-item").forEach((formule) => {
+                const contenu = `${formule.textContent} ${formule.dataset.keywords}`
+                    .toLocaleLowerCase("fr").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+                formule.hidden = !contenu.includes(recherche);
+            });
+        }
+
+        function verifierReponse(bouton, correcte) {
+            const options = document.querySelectorAll(".quiz-option");
+            options.forEach((option) => {
+                option.disabled = true;
+                option.classList.remove("correct", "wrong");
+            });
+            bouton.classList.add(correcte ? "correct" : "wrong");
+            if (!correcte) {
+                document.querySelectorAll(".quiz-option")[1].classList.add("correct");
+            }
+            const feedback = document.getElementById("quiz-feedback");
+            feedback.textContent = correcte ? "Bonne réponse !" : "Incorrect. La bonne réponse est B : pH = 7.";
+            feedback.style.color = correcte ? "var(--success)" : "var(--danger)";
+            document.getElementById("quiz-retry").hidden = false;
+        }
+
+        function reinitialiserQuiz() {
+            document.querySelectorAll(".quiz-option").forEach((option) => {
+                option.disabled = false;
+                option.classList.remove("correct", "wrong");
+            });
+            document.getElementById("quiz-feedback").textContent = "";
+            document.getElementById("quiz-retry").hidden = true;
+        }
+
+        function toggleTheme() {
+            const sombre = document.body.classList.toggle("dark-mode");
+            const bouton = document.getElementById("themeBtn");
+            bouton.textContent = sombre ? "☀️ Clair" : "🌙 Sombre";
+            bouton.setAttribute("aria-pressed", String(sombre));
+        }
+
+        afficherMatieres();
+    </script>
+</body>
+</html>
   
