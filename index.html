@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BacSci - Compagnon Série Scientifique</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --success: #16a34a;
+            --danger: #dc2626;
+        }
+
+        body.dark-mode {
+            --bg: #0f172a;
+            --card: #1e293b;
+            --text: #f8fafc;
+            --text-muted: #94a3b8;
+            --border: #334155;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            padding-top: 65px;
+            padding-bottom: 85px;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 60px;
+            background-color: var(--primary);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 18px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+            z-index: 1000;
+        }
+
+        header h1 {
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+
+        .theme-btn {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            cursor: pointer;
+        }
+
+        main {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 16px;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .card {
+            background-color: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 16px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+        }
+
+        .card h2 {
+            font-size: 1.1rem;
+            margin-bottom: 12px;
+            color: var(--primary);
+        }
+
+        .serie-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .serie-btn {
+            flex: 1;
+            padding: 10px;
+            border: 2px solid var(--primary);
+            background: transparent;
+            color: var(--primary);
+            font-weight: bold;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+
+        .serie-btn.active {
+            background: var(--primary);
+            color: white;
+        }
+
+        .matiere-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .matiere-row:last-child {
+            border-bottom: none;
+        }
+
+        .matiere-info span {
+            display: block;
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        .matiere-info small {
+            color: var(--text-muted);
+            font-size: 0.8rem;
+        }
+
+        .note-input {
+            width: 75px;
+            padding: 8px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            text-align: center;
+            font-size: 1rem;
+            font-weight: bold;
+            background: var(--bg);
+            color: var(--text);
+        }
+
+        .btn-action {
+            width: 100%;
+            padding: 14px;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        .resultat-box {
+            margin-top: 15px;
+            padding: 15px;
+            border-radius: 12px;
+            text-align: center;
+            background: rgba(37, 99, 235, 0.1);
+            display: none;
+        }
+
+        .search-bar {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            margin-bottom: 15px;
+            background: var(--card);
+            color: var(--text);
+            font-size: 0.95rem;
+        }
+
+        .formula-item {
+            padding: 12px;
+            border-left: 4px solid var(--primary);
+            background: var(--bg);
+            border-radius: 6px;
+            margin-bottom: 10px;
+            line-height: 1.4;
+        }
+
+        .formula-item strong {
+            display: block;
+            margin-bottom: 4px;
+            font-size: 0.9rem;
+        }
+
+        .quiz-option {
+            display: block;
+            width: 100%;
+            text-align: left;
+            padding: 12px;
+            margin-bottom: 8px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            background: var(--bg);
+            color: var(--text);
+            cursor: pointer;
+            font-size: 0.95rem;
+        }
+
+        .quiz-option.correct { background-color: #dcfce7; border-color: var(--success); color: #14532d; }
+        .quiz-option.wrong { background-color: #fee2e2; border-color: var(--danger); color: #7f1d1d; }
+
+        nav.bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 68px;
+            background-color: var(--card);
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            z-index: 1000;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.06);
+        }
+
+        .nav-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 0.72rem;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 6px 0;
+        }
+
+        .nav-item .icon {
+            font-size: 1.35rem;
+            margin-bottom: 3px;
+        }
+
+        .nav-item.active {
+            color: var(--primary);
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>🎓 BacSci</h1>
+        <button class="theme-btn" onclick="toggleTheme()" id="themeBtn">🌙 Sombre</button>
+    </header>
+
+    <main>
+        <section id="tab-bac" class="tab-content active">
+            <div class="card">
+                <h2>📊 Simulateur de Bac</h2>
+                <div class="serie-selector">
+                    <button class="serie-btn active" id="btn-serie-d" onclick="changerSerie('D')">Série D</button>
+                    <button class="serie-btn" id="btn-serie-c" onclick="changerSerie('C')">Série C</button>
+                </div>
+
+                <div id="liste-matieres"></div>
+
+                <button class="btn-action" onclick="calculerBac()">Calculer ma moyenne au Bac</button>
+
+                <div class="resultat-box" id="resultat-bac">
+                    <div style="font-size: 0.9rem; color: var(--text-muted);">Moyenne Générale</div>
+                    <div id="moyenne-finale" style="font-size: 1.8rem; font-weight: 800; margin: 4px 0;">0.00 / 20</div>
+                    <div id="mention-finale" style="font-weight: bold;"></div>
+                </div>
+            </div>
+        </section>
+
+        <section id="tab-formules" class="tab-content">
+            <div class="card">
+                <h2>📐 Formules Essentielles</h2>
+                <input type="text" class="search-bar" id="search-formule" placeholder="Rechercher (ex: dérivée, énergie, pH)..." onkeyup="filtrerFormules()">
+                
+                <div id="liste-formules">
+                    <div class="formula-item" data-keywords="maths derivee puissance">
+                        <strong>Maths - Dérivée de xⁿ</strong>
+                        (xⁿ)' = n · xⁿ⁻¹
+                    </div>
+                    <div class="formula-item" data-keywords="maths logarithme ln">
+                        <strong>Maths - Dérivée de ln(u)</strong>
+                        (ln(u))' = u' / u (avec u &gt; 0)
+                    </div>
+                    <div class="formula-item" data-keywords="physique mecanique energie cinetique">
+                        <strong>Physique - Énergie cinétique</strong>
+                        Ec = ½ · m · v² (en Joules)
+                    </div>
+                    <div class="formula-item" data-keywords="chimie ph concentration acide">
+                        <strong>Chimie - Calcul du pH</strong>
+                        pH = -log[H₃O⁺]
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="tab-quiz" class="tab-content">
+            <div class="card">
+                <h2>⚡ Quiz Réflexe</h2>
+                <p style="margin-bottom: 12px; font-weight: 600;">En chimie, quelle est la valeur du pH d'une solution neutre à 25°C ?</p>
+                <button class="quiz-option" onclick="verifierReponse(this, false)">A. pH = 0</button>
+                <button class="quiz-option" onclick="verifierReponse(this, true)">B. pH = 7</button>
+                <button class="quiz-option" onclick="verifierReponse(this, false)">C. pH = 14</button>
+                <div id="quiz-feedback" style="margin-top: 12px; font-weight: bold;"></div>
+  
